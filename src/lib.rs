@@ -255,6 +255,48 @@ pub fn service(kind: &str, action: &str, value: &Value) -> Result<(String, Strin
     }
 }
 
+/// Whether an action on a thing waits for the person's yes. Everyday
+/// things do not. Unlocking, opening and pressing buttons do, and so
+/// does anything about an alarm, an oven or hob, a garage door or gate,
+/// or a car's guards, unless the action makes it safe.
+pub fn asks(id: &str, name: &str, action: &str) -> bool {
+    let text = format!("{id} {name}").to_lowercase().replace(['_', '-'], " ");
+    let has = |words: &[&str]| words.iter().any(|w| text.contains(w));
+    let kind = id.split('.').next().unwrap_or("");
+    let action = action.trim().to_lowercase();
+    let action = action.as_str();
+    // Buttons do who knows what; a few are harmless.
+    if kind == "button" || kind == "input_button" || action == "press" {
+        return !has(&["flash", "refresh", "update", "identify"]);
+    }
+    // Arming is fine; anything else to an alarm waits.
+    if kind == "alarm_control_panel" {
+        return !matches!(action, "on" | "lock");
+    }
+    if matches!(action, "unlock" | "open" | "disarm") {
+        return true;
+    }
+    // Guards: switching one off lowers protection.
+    if has(&["sentry", "alarm", "valet", "child lock"]) {
+        return !matches!(action, "on" | "lock" | "close");
+    }
+    if has(&[
+        "oven",
+        "hob",
+        "cooktop",
+        "stove",
+        "keyless",
+        "homelink",
+        "garage",
+        "gate",
+        "speed limit",
+        "pin to drive",
+    ]) {
+        return !matches!(action, "off" | "close" | "lock" | "stop" | "pause" | "dock");
+    }
+    false
+}
+
 /// What came of an action: the thing's new state if Home Assistant gave it.
 pub fn outcome(changed: &Value, id: &str, action: &str) -> Value {
     let now = changed

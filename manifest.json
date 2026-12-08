@@ -2,7 +2,7 @@
   "id": "home-assistant",
   "name": "Home Assistant",
   "version": "0.1.0",
-  "about": "Your home through your own Home Assistant: what is on, open, running or how warm, by room, and switching things with your yes each time.",
+  "about": "Your home through your own Home Assistant: what is on, open, running or how warm, by room, and switching things. Everyday things such as lights, heating and the vacuum happen at once; unlocking, opening, buttons, alarms, ovens, garage doors and a car's guards wait for your yes.",
   "runs": false,
   "writes": [],
   "hosts": ["home:{address_origin}"],
@@ -39,8 +39,8 @@
     },
     {
       "name": "control",
-      "about": "Do one thing in the home: on, off, toggle, brightness (0-100), color (a name), temperature (°C), mode, set (a number or an option), lock, unlock, open, close, stop, press (a button), start, pause, dock (vacuum), play, volume (0-100).",
-      "approval": "always",
+      "about": "Do one thing in the home: on, off, toggle, brightness (0-100), color (a name), temperature (°C), mode, set (a number or an option), lock, unlock, open, close, stop, press (a button), start, pause, dock (vacuum), play, volume (0-100). Unlocking, opening, most buttons, and anything about an alarm, an oven or hob, a garage door or gate, or a car's guards waits for the person's yes; making such a thing safe (locking, closing, switching off) does not.",
+      "approval": "some",
       "input": {
         "type": "object",
         "properties": {

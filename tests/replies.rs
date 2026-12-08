@@ -108,3 +108,21 @@ fn ids_and_addresses_are_checked() {
         "on"
     );
 }
+
+#[test]
+fn everyday_things_happen_and_risky_ones_wait() {
+    // Everyday.
+    assert!(!asks("light.kitchen", "Kitchen light", "on"));
+    assert!(!asks("climate.living_room", "Thermostat", "temperature"));
+    assert!(!asks("vacuum.downstairs", "Vacuum", "start"));
+    assert!(!asks("cover.bedroom_blinds", "Bedroom blinds", "close"));
+    // Unlocking, opening, buttons.
+    assert!(asks("lock.front_door", "Front door", "unlock") && !asks("lock.front_door", "Front door", "lock"));
+    assert!(asks("cover.bedroom_blinds", "Bedroom blinds", "open"));
+    assert!(asks("button.car_honk", "Honk", "press") && !asks("button.car_flash_lights", "Flash lights", "press"));
+    // Guards and the risky: making safe is free, the other way waits.
+    assert!(asks("switch.car_sentry_mode", "Sentry mode", "off") && !asks("switch.car_sentry_mode", "Sentry mode", "on"));
+    assert!(asks("switch.oven", "Oven", "on") && !asks("switch.oven", "Oven", "off"));
+    assert!(asks("cover.garage_door", "Garage door", "stop") == false && asks("cover.garage_door", "Garage door", "open"));
+    assert!(asks("alarm_control_panel.home", "Home alarm", "off") && !asks("alarm_control_panel.home", "Home alarm", "on"));
+}

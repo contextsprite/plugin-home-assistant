@@ -3,7 +3,7 @@ wit_bindgen::generate!({ path: "wit", world: "connector" });
 use serde_json::{Value, json};
 use sprite::host::{http, secrets};
 
-use crate::{AREAS, areas, base, entity, outcome, service, status};
+use crate::{AREAS, areas, asks, base, entity, outcome, service, status};
 
 struct Connector;
 
@@ -63,6 +63,22 @@ impl Guest for Connector {
                     Err(_) => Default::default(),
                 };
                 Ok(status(&states, &rooms, &input).to_string())
+            }
+            // Whether this one waits for the person's yes: the box asks before `control`.
+            "control.ask" => {
+                let (kind, id) = entity(input["entity"].as_str().unwrap_or(""))?;
+                let action = input["action"].as_str().unwrap_or("").to_string();
+                // Refused here if it makes no sense, before anyone is asked.
+                service(&kind, &action, &input["value"])?;
+                // Its name says more than its id; without it the id has to do.
+                let name = match ask("GET", &format!("/api/states/{id}"), None).await {
+                    Ok(body) => serde_json::from_slice::<Value>(&body)
+                        .ok()
+                        .and_then(|s| s["attributes"]["friendly_name"].as_str().map(str::to_string)),
+                    Err(_) => None,
+                }
+                .unwrap_or_else(|| id.clone());
+                Ok(json!({ "ask": asks(&id, &name, &action), "why": format!("{action}: {name}") }).to_string())
             }
             "control" => {
                 let (kind, id) = entity(input["entity"].as_str().unwrap_or(""))?;
