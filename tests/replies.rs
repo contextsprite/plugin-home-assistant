@@ -11,6 +11,9 @@ fn home() -> Value {
           "attributes": { "friendly_name": "Thermostat", "current_temperature": 19.5, "temperature": 20, "latitude": 1.0 } },
         { "entity_id": "device_tracker.phone", "state": "home", "attributes": { "latitude": 52.0, "longitude": 5.0 } },
         { "entity_id": "person.someone", "state": "home", "attributes": { "latitude": 52.0, "longitude": 5.0 } },
+        { "entity_id": "sensor.phone_geocoded_location", "state": "1 Example Street, Exampleton", "attributes": { "friendly_name": "Phone Geocoded location" } },
+        { "entity_id": "sensor.phone_wifi", "state": "ExampleNet", "attributes": { "friendly_name": "Phone SSID" } },
+        { "entity_id": "sensor.car_route", "state": "Exampleton", "attributes": { "friendly_name": "Car Destination" } },
         { "entity_id": "sensor.broken", "state": "unavailable", "attributes": {} },
         { "entity_id": "lock.front_door", "state": "locked", "attributes": { "friendly_name": "Front door" } }
     ])
@@ -34,7 +37,7 @@ fn things_are_listed_with_their_room_and_nothing_about_where_anyone_is() {
     );
     let text = out.to_string();
     assert!(
-        !text.contains("latitude") && !text.contains("picture") && !text.contains("person") && !text.contains("tracker"),
+        !text.contains("latitude") && !text.contains("picture") && !text.contains("person") && !text.contains("tracker") && !text.contains("Example"),
         "{text}"
     );
 }

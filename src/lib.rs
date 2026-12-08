@@ -67,6 +67,33 @@ const KEEP: [&str; 23] = [
     "effect",
 ];
 
+/// Words that mark a thing as saying where someone or something is, or
+/// which network it is on: a phone's street address, a car's
+/// destination, a Wi-Fi name. Such a thing is not passed on, whatever
+/// its kind.
+const WHERE: [&str; 14] = [
+    "geocoded",
+    "location",
+    "latitude",
+    "longitude",
+    "coordinates",
+    "gps",
+    "destination",
+    "distance to",
+    "arrival",
+    "ssid",
+    "ip address",
+    "mac address",
+    "public ip",
+    "wifi connection",
+];
+
+/// Whether a thing tells where someone or something is.
+pub fn tells_where(id: &str, name: &str) -> bool {
+    let text = format!("{id} {name}").to_lowercase().replace(['_', '-'], " ");
+    WHERE.iter().any(|w| text.contains(w))
+}
+
 /// The most things one answer lists.
 const MOST: usize = 60;
 
@@ -151,6 +178,7 @@ pub fn status(states: &Value, areas: &BTreeMap<String, String>, ask: &Value) -> 
             let name = s["attributes"]["friendly_name"].as_str().unwrap_or("");
             let gone = matches!(s["state"].as_str(), Some("unavailable" | "unknown") | None);
             KINDS.contains(&k)
+                && !tells_where(id, name)
                 && (all || !gone)
                 && kind.is_none_or(|want| same(want, k) || same(want.trim_end_matches('s'), k))
                 && area.is_none_or(|want| areas.get(id).is_some_and(|a| same(a, want)))
