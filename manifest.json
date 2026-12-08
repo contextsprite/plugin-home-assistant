@@ -1,0 +1,55 @@
+{
+  "id": "home-assistant",
+  "name": "Home Assistant",
+  "version": "0.1.0",
+  "about": "Your home through your own Home Assistant: what is on, open, running or how warm, by room, and switching things with your yes each time.",
+  "runs": false,
+  "writes": [],
+  "hosts": ["home:{address_origin}"],
+  "memory_mb": 48,
+  "settings": [
+    {
+      "name": "address",
+      "label": "Home Assistant's address",
+      "help": "Where you open Home Assistant at home, with http:// in front, such as http://192.168.1.20:8123. Use its number on your network, not a name ending in .local."
+    },
+    {
+      "name": "token",
+      "label": "Access token",
+      "secret": true,
+      "help": "In Home Assistant, open your profile (your name, bottom left), then Security. Under Long-lived access tokens choose Create token, name it Sprite, and copy it here. It is shown once."
+    }
+  ],
+  "check": "check",
+  "leaves": "Nothing leaves your home network: your box asks your Home Assistant directly.",
+  "actions": [
+    {
+      "name": "status",
+      "about": "What the things in the home are doing now: lights, heating, locks, covers, the vacuum, sensors and the like, with their room. Without a filter it gives a count by room and kind; ask with a room, a kind or a word to see the things themselves.",
+      "approval": "never",
+      "input": {
+        "type": "object",
+        "properties": {
+          "area": { "type": "string", "description": "A room or area as Home Assistant names it, such as Kitchen." },
+          "kind": { "type": "string", "description": "A kind of thing: light, switch, climate, lock, cover, vacuum, media_player, sensor, binary_sensor, fan, scene, and so on." },
+          "find": { "type": "string", "description": "A word in the thing's name or id." },
+          "all": { "type": "boolean", "description": "Also the things that are unavailable right now." }
+        }
+      }
+    },
+    {
+      "name": "control",
+      "about": "Do one thing in the home: on, off, toggle, brightness (0-100), color (a name), temperature (°C), mode, set (a number or an option), lock, unlock, open, close, stop, press (a button), start, pause, dock (vacuum), play, volume (0-100).",
+      "approval": "always",
+      "input": {
+        "type": "object",
+        "properties": {
+          "entity": { "type": "string", "description": "The thing's id from status, such as light.kitchen." },
+          "action": { "type": "string" },
+          "value": { "description": "What the action needs, if anything: a number, a color name, a mode." }
+        },
+        "required": ["entity", "action"]
+      }
+    }
+  ]
+}
