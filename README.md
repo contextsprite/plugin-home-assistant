@@ -1,15 +1,26 @@
 # Home Assistant, a ContextSprite plugin
 
 A person's home through their own Home Assistant: what is on, open,
-running or how warm, by room, and switching things. It offers two tools
+running or how warm, by room, and switching things. It offers these tools
 to the assistants and workflows the person shares it with: `status`,
 which only reads, and `control`, which the box carries out only after
 the person's yes.
 
+It also listens to doorbells. It keeps one live connection open to Home
+Assistant and brings in an item, `doorbell_ring`, the moment someone
+rings. That someone was only seen at the door is never kept. Two tools go
+with it: `door` says whether anyone was at the door in the last hours,
+and says so plainly when the doorbell cannot tell; `door_picture` puts
+the picture a Nest doorbell took of a ring on the box, for a notice to
+the person. It answers with the picture's id, never the picture, and the
+box keeps it a week. A doorbell is listened to when Home Assistant has it
+as an event of the class `doorbell`, as it does for Nest. Google sends
+these only with event notifications on in the Google Home app.
+
 Nothing leaves the home network: the box asks Home Assistant directly,
 at the address and with the long-lived access token the person gives.
 Where people and devices are (positions, trackers) is never passed on,
-nor pictures or anything else outside a short list of fields.
+nor anything else outside a short list of fields.
 
 If Home Assistant runs on the same machine as the box and that machine
 has a firewall, let the box's container in, or the plugin will say Home

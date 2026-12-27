@@ -6,6 +6,9 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
 
+pub mod doorbell;
+pub mod socket;
+
 #[cfg(target_arch = "wasm32")]
 mod plugin;
 
@@ -107,6 +110,21 @@ pub fn base(address: &str) -> Result<String, String> {
         return Err("write Home Assistant's address with http:// in front, such as http://192.168.1.20:8123".into());
     }
     Ok(address.to_string())
+}
+
+/// Where that address leads, for a connection: whether with TLS, the
+/// host and the port.
+pub fn origin(base: &str) -> Result<(bool, String, u16), String> {
+    let bad = || format!("{base} is not an address this plugin can keep a connection to");
+    let (scheme, rest) = base.split_once("://").ok_or_else(bad)?;
+    let secure = scheme.eq_ignore_ascii_case("https");
+    let at = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let at = at.rsplit('@').next().unwrap_or(at);
+    let (host, port) = match at.rsplit_once(':') {
+        Some((host, port)) if !port.ends_with(']') => (host, port.parse().map_err(|_| bad())?),
+        _ => (at, if secure { 443 } else { 80 }),
+    };
+    if host.is_empty() { Err(bad()) } else { Ok((secure, host.to_string(), port)) }
 }
 
 /// A thing's id as Home Assistant writes one, such as `light.kitchen`.

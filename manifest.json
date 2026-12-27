@@ -1,10 +1,10 @@
 {
   "id": "home-assistant",
   "name": "Home Assistant",
-  "version": "0.1.0",
-  "about": "Your home through your own Home Assistant: what is on, open, running or how warm, by room, and switching things. Everyday things such as lights, heating and the vacuum happen at once; unlocking, opening, buttons, alarms, ovens, garage doors and a car's guards wait for your yes.",
-  "runs": false,
-  "writes": [],
+  "version": "0.2.0",
+  "about": "Your home through your own Home Assistant: what is on, open, running or how warm, by room, and switching things. Everyday things such as lights, heating and the vacuum happen at once; unlocking, opening, buttons, alarms, ovens, garage doors and a car's guards wait for your yes. It also notices when your doorbell rings.",
+  "runs": true,
+  "writes": ["doorbell_ring", "picture"],
   "hosts": ["home:{address_origin}"],
   "memory_mb": 48,
   "settings": [
@@ -23,6 +23,30 @@
   "check": "check",
   "leaves": "Nothing leaves your home network: your box asks your Home Assistant directly.",
   "actions": [
+    {
+      "name": "door",
+      "about": "Whether anyone was at the person's front door in the last hours, by their doorbell. `knows` is no when the doorbell cannot tell; only when it is yes does `quiet` say whether nobody came.",
+      "approval": "never",
+      "input": {
+        "type": "object",
+        "properties": {
+          "hours": { "type": "number", "description": "How many hours to look back; 3 unless given." }
+        }
+      }
+    },
+    {
+      "name": "door_picture",
+      "about": "Put the picture a Nest doorbell took of a ring on the box, for a notice to the person. The answer is the picture's id, never the picture; it is empty when there is none, or none yet.",
+      "approval": "never",
+      "input": {
+        "type": "object",
+        "properties": {
+          "door": { "type": "string", "description": "The doorbell, as `door` of the ring." },
+          "event": { "type": "string", "description": "The ring, as `event` of the ring." }
+        },
+        "required": ["door", "event"]
+      }
+    },
     {
       "name": "status",
       "about": "What the things in the home are doing now: lights, heating, locks, covers, the vacuum, sensors and the like, with their room. Without a filter it gives a count by room and kind; ask with a room, a kind or a word to see the things themselves.",
