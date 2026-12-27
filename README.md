@@ -22,6 +22,14 @@ at the address and with the long-lived access token the person gives.
 Where people and devices are (positions, trackers) is never passed on,
 nor anything else outside a short list of fields.
 
+Every fifteen minutes it looks the house over by fixed rules and brings in
+a `house_alert` when something seems off: a leak, smoke or gas (these at
+once), a freezer or fridge that stays warm, a door or garage left open for
+an hour, a window open while the heating runs, a battery at 10% or less.
+Each is told once. The rules are about things only, never about who is
+home. This is a help, not an alarm: a smoke detector must still be heard
+by itself.
+
 If Home Assistant runs on the same machine as the box and that machine
 has a firewall, let the box's container in, or the plugin will say Home
 Assistant could not be reached. With `ufw` and Docker's default network:
