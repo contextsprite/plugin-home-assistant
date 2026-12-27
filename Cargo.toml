@@ -10,6 +10,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 serde_json = "1"
+serde = { version = "1", features = ["derive"] }
 
 # The part that talks to the box is built for WebAssembly only; reading
 # what Home Assistant answers is plain Rust and is tested natively.

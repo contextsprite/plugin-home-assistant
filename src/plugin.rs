@@ -7,6 +7,7 @@ use sprite::host::{connection, files, http, items, log, secrets, state};
 use wit_bindgen::{StreamResult, StreamWriter};
 
 use crate::doorbell::{self, KEEP_RINGS, RING, Ring, SAME_VISITOR_SECS, Watch};
+use crate::house;
 use crate::socket::{self, Incoming, Said};
 use crate::{AREAS, areas, asks, base, entity, origin, outcome, service, status};
 
@@ -105,14 +106,53 @@ async fn keep(ring: Ring) -> Result<(), String> {
     items::keep(RING.into(), ids).await
 }
 
+/// Look the house over, if it is time or something says it cannot wait,
+/// and keep what is to be told as one item.
+async fn look_over(hurry: bool) -> Result<(), String> {
+    let at = now();
+    let before = state::get("looked_at").and_then(|t| t.parse::<u64>().ok()).unwrap_or(0);
+    if !hurry && at < before + house::EVERY_SECS {
+        return Ok(());
+    }
+    let faults = house::faults(&states().await?);
+    let mut seen = state::get("house").and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    let tell = house::look(&mut seen, &faults, at);
+    if !tell.is_empty() {
+        let (title, text) = house::words(&tell);
+        let urgent = if tell[0].urgent { "yes" } else { "no" };
+        let id = format!("{at}");
+        items::put(
+            house::ALERT.into(),
+            vec![Item {
+                id: id.clone(),
+                at,
+                title,
+                json: json!({ "about": text, "urgent": urgent }).to_string(),
+                text,
+            }],
+        )
+        .await?;
+        let mut ids: Vec<String> = state::get("alerts").and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+        ids.push(id);
+        let ids = ids.split_off(ids.len().saturating_sub(house::KEEP_ALERTS));
+        state::set("alerts", &json!(ids).to_string());
+        items::keep(house::ALERT.into(), ids).await?;
+    }
+    // Written down last: what could not be kept is told at the next look.
+    state::set("house", &json!(seen).to_string());
+    state::set("looked_at", &at.to_string());
+    Ok(())
+}
+
 const CLOSED: &str = "Home Assistant closed the live connection";
 
 async fn send(tx: &mut StreamWriter<u8>, bytes: Vec<u8>) -> Result<(), String> {
     if tx.write_all(bytes).await.is_empty() { Ok(()) } else { Err(CLOSED.into()) }
 }
 
-/// Follow the doorbells for about an hour, and keep each ring as it comes.
-async fn listen(bells: Vec<String>) -> Result<(), String> {
+/// Follow the doorbells and the alarms for about an hour: keep each ring
+/// as it comes, and look the house over now and then.
+async fn listen(things: Vec<String>) -> Result<(), String> {
     let (secure, host, port) = origin(&base(&secrets::get("address").unwrap_or_default())?)?;
     let (mut tx, rx) = wit_stream::new();
     let opened = if secure {
@@ -133,6 +173,7 @@ async fn listen(bells: Vec<String>) -> Result<(), String> {
                     if beats >= BEATS {
                         return Ok(());
                     }
+                    look_over(false).await?;
                     continue;
                 }
                 Said::Text(text) => text,
@@ -142,17 +183,21 @@ async fn listen(bells: Vec<String>) -> Result<(), String> {
                 Some("auth_required") => send(&mut tx, socket::text(&json!({ "type": "auth", "access_token": token()? }).to_string())).await?,
                 Some("auth_invalid") => return Err(NO_TOKEN.into()),
                 Some("auth_ok") => {
-                    let follow = json!({ "id": 1, "type": "subscribe_entities", "entity_ids": bells });
+                    let follow = json!({ "id": 1, "type": "subscribe_entities", "entity_ids": things });
                     send(&mut tx, socket::text(&follow.to_string())).await?;
                 }
                 Some("result") if message["success"] == false => {
                     let why = message["error"]["message"].as_str().unwrap_or("");
-                    return Err(format!("Home Assistant would not say when the doorbell rings: {why}"));
+                    return Err(format!("Home Assistant would not say when something happens: {why}"));
                 }
-                Some("result") => log::write(Level::Debug, &format!("listening to {} doorbell(s)", bells.len())),
+                Some("result") => log::write(Level::Debug, &format!("listening to {} doorbell(s) and alarm(s)", things.len())),
                 Some("event") => {
                     for ring in watch.event(&message["event"]) {
                         keep(ring).await?;
+                    }
+                    // A leak or smoke does not wait for the next look.
+                    if message["event"].to_string().contains("\"binary_sensor.") {
+                        look_over(true).await?;
                     }
                 }
                 _ => {}
@@ -198,22 +243,24 @@ async fn door_picture(input: &Value) -> Result<Value, String> {
 }
 
 impl Guest for Connector {
-    /// Listen for the doorbells. A home without one has nothing to bring
-    /// in: the rest of this plugin only answers when asked.
+    /// Listen for the doorbells and the alarms, and look the house over.
+    /// The box starts this again a minute after it ends.
     async fn run() -> Result<(), String> {
-        // The box starts this again every minute: a home without a
-        // doorbell is looked at once an hour.
-        let looked = state::get("no_doorbell_at").and_then(|t| t.parse::<u64>().ok()).unwrap_or(0);
-        if now() < looked + 3600 {
+        look_over(false).await?;
+        // A home with nothing to listen to is asked about it once an hour.
+        let asked = state::get("nothing_at").and_then(|t| t.parse::<u64>().ok()).unwrap_or(0);
+        if now() < asked + 3600 {
             return Ok(());
         }
-        let bells = doorbell::doorbells(&states().await?);
-        if bells.is_empty() {
-            state::set("no_doorbell_at", &now().to_string());
-            log::write(Level::Debug, "no doorbell in Home Assistant");
+        let states = states().await?;
+        let mut things = doorbell::doorbells(&states);
+        things.extend(house::alarms(&states));
+        if things.is_empty() {
+            state::set("nothing_at", &now().to_string());
+            log::write(Level::Debug, "no doorbell and no alarm in Home Assistant");
             return Ok(());
         }
-        listen(bells).await
+        listen(things).await
     }
 
     async fn act(name: String, input: String) -> Result<String, String> {

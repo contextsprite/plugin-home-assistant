@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use serde_json::{Map, Value, json};
 
 pub mod doorbell;
+pub mod house;
 pub mod socket;
 
 #[cfg(target_arch = "wasm32")]
